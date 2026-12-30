@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Café: amigo ou vilão? · teste</title>
+<meta name="claude:search" content="Página de teste de vídeo interativo para celular: trechos curtos de vídeo intercalados com perguntas de múltipla escolha, escala de 0 a 10, texto, gravação de áudio e envio de foto. Respostas gravadas numa planilha, com retomada de onde parou. Tema: café.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: conversa calma, letra grande, para qualquer idade
+   IDEA: uma lição de app de idioma: vídeo curto, pergunta, retorno
+   PICTURE: o vídeo vertical no topo de cada etapa
+   COLOUR and TYPE: verde #2c5546, café #6b3e26, terracota #bf6a42; Cormorant Garamond + DM Sans
+   LAYOUT: coluna única, uma etapa por tela, botões de 60px */
+:root{color-scheme:light dark;--bg:light-dark(#f7f3ec,#14201b);--card:light-dark(#fff,#1d2c26);--ink:light-dark(#1f2b26,#eef1ec);--soft:light-dark(#5a6862,#a9b8b0);--g:#2c5546;--gl:light-dark(#e3ece7,#24392f);--t:#bf6a42;--line:light-dark(#d9d2c5,#33463d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+header{position:sticky;top:0;z-index:5;background:#6b3e26;color:#fff;padding:10px 16px 12px}
+.brand{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px}
+.brand b{font:700 22px "Cormorant Garamond",serif}
+.bar{height:8px;background:rgba(255,255,255,.25);border-radius:8px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#f0b48f;transition:width .4s}
+main{max-width:560px;margin:0 auto;padding:20px 16px 90px}
+h1,h2{font-family:"Cormorant Garamond",serif;line-height:1.08;margin:.2em 0 .4em;text-wrap:balance}
+h1{font-size:38px}h2{font-size:31px}
+.btn{display:block;width:100%;min-height:60px;margin:12px 0;padding:14px 18px;border:2px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);font:500 20px/1.3 "DM Sans",sans-serif;text-align:left;cursor:pointer}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--t);outline-offset:2px}
+.btn.sel{border-color:var(--g);background:var(--gl);font-weight:700}
+.go{background:var(--t);border-color:var(--t);color:#fff;text-align:center;font-weight:700}
+.go:disabled{opacity:.4;cursor:default}
+.ghost{background:none;border:0;color:var(--soft);font-size:17px;text-decoration:underline;padding:10px;cursor:pointer}
+input[type=text],textarea{width:100%;font:20px "DM Sans",sans-serif;padding:14px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
+textarea{min-height:110px}
+label.ck{display:flex;gap:14px;align-items:flex-start;margin:18px 0;font-size:17px;cursor:pointer}
+label.ck input{width:30px;height:30px;flex:none;accent-color:var(--g)}
+.fb{margin-top:14px;padding:16px 18px;border-radius:16px;background:var(--gl);border-left:6px solid var(--g)}
+.vid{position:relative;aspect-ratio:9/16;max-height:66vh;margin:0 auto;border-radius:22px;overflow:hidden;background:#000}
+.vid video{width:100%;height:100%;display:block;object-fit:contain}
+.vid button{position:absolute;inset:0;margin:auto;width:150px;height:150px;border-radius:50%;border:0;background:rgba(191,106,66,.92);color:#fff;font:700 22px "DM Sans";cursor:pointer}
+.row{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.scale{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:16px 0 6px}
+.scale .btn{margin:0;text-align:center;padding:0;font-size:22px;font-weight:700}
+.ends{display:flex;justify-content:space-between;font-size:15px;color:var(--soft)}
+.rec{width:130px;height:130px;border-radius:50%;border:0;background:#c0392b;color:#fff;font:700 20px "DM Sans";display:block;margin:22px auto 10px;cursor:pointer}
+.rec.on{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 18px rgba(192,57,43,.2)}}
+@media(prefers-reduced-motion:reduce){.rec.on{animation:none}.bar i{transition:none}}
+.timer{text-align:center;font-size:28px;font-weight:700}
+audio{width:100%;margin:12px 0}
+.thumb{max-width:100%;max-height:260px;border-radius:14px;display:block;margin:12px auto}
+#st{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);border-radius:30px;padding:8px 16px;font-size:15px;color:var(--soft);box-shadow:0 4px 16px rgba(0,0,0,.12)}
+#st:empty{display:none}
+.warn{background:light-dark(#fff4d6,#3a3218);border-radius:12px;padding:10px 14px;font-size:15px;margin-bottom:14px}
+dl{font-size:16px}dt{font-weight:700;margin-top:8px}dd{margin:0;color:var(--soft);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header><div class="brand"><b>Café: amigo ou vilão?</b><span id="stepn">teste</span></div><div class="bar"><i id="prog"></i></div></header>
+<main id="app"><h1>Carregando…</h1></main>
+<div id="st" role="status"></div>
+<script>
+{
+// ===== CONFIGURAÇÃO =====
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwoTWVaxpKUDi6OkaRbTb1Q-mgivzKoj1VJnMzmS8QscX05u3IPC4oHvGIr5UolZXaS/exec"; // cole aqui o endereço do App da Web (Apps Script). Vazio = modo de teste.
+const ROTEIRO = "teste-cafe";
+// ===== ROTEIRO =====
+// tipos: intro, video, one, multi, scale, text, audio, file, end · "se" = só aparece se a condição for verdadeira
+const S = [
+ {k:"intro", id:"entrada"},
+ {k:"video", id:"v1", src:"videos/t1.mp4"},
+ {k:"one", id:"toma_cafe", t:"Você toma café?", o:["☕ Sim, todo dia","🙂 Às vezes","🚫 Não tomo"], fb:"Obrigado! O vídeo vai seguir de acordo com a sua resposta."},
+ {k:"multi", id:"horarios", se:R => R.toma_cafe !== "🚫 Não tomo", t:"Em que horários você costuma tomar?", sub:"Marque quantos quiser.", o:["🌅 De manhã","☀️ À tarde","🌙 À noite"]},
+ {k:"video", id:"v2", src:"videos/t2.mp4", se:R => R.toma_cafe !== "🚫 Não tomo"},
+ {k:"video", id:"v3_noite", src:"videos/t3.mp4", se:R => (R.horarios || []).includes("🌙 À noite")},
+ {k:"video", id:"v3_sem_cafe", src:"videos/t3b.mp4", se:R => R.toma_cafe === "🚫 Não tomo"},
+ {k:"scale", id:"sono_0a10", t:"De 0 a 10, como está a qualidade do seu sono?", a:"0 = péssima", b:"10 = ótima"},
+ {k:"text", id:"frase", t:"Em uma frase: o que o café (ou a falta dele) representa no seu dia?", opc:true},
+ {k:"video", id:"v4", src:"videos/t4.mp4"},
+ {k:"audio", id:"audio", t:"Grave até 1 minuto: como é o seu café da manhã?", max:60},
+ {k:"file", id:"foto", t:"Mande uma foto da sua xícara favorita ou do seu café da manhã."},
+ {k:"video", id:"v5", src:"videos/t5.mp4"},
+ {k:"end", id:"fim"}
+];
+// ===== MOTOR =====
+const KEY = "interativo:" + ROTEIRO, app = document.getElementById("app"), stEl = document.getElementById("st");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const novo = () => ({sid: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), i: 0, R: {}, fila: [], fim: false});
+let st;
+try { st = JSON.parse(localStorage.getItem(KEY)) || novo(); } catch (e) { st = novo(); }
+const salvar = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+const status = t => stEl.textContent = t;
+let enviando = false;
+async function enviar(){
+  if (!SCRIPT_URL) { st.fila = []; salvar(); status("Modo de teste: nada é gravado"); return; }
+  if (enviando || !st.fila.length) return;
+  enviando = true; status("Salvando…");
+  while (st.fila.length) {
+    try {
+      const r = await fetch(SCRIPT_URL, {method: "POST", body: JSON.stringify(st.fila[0])});
+      const j = await r.json(); if (!j.ok) throw new Error(j.erro);
+      st.fila.shift(); salvar();
+    } catch (e) { status("Sem conexão. Vou tentar de novo."); enviando = false; setTimeout(enviar, 8000); return; }
+  }
+  enviando = false; status("Salvo ✓"); setTimeout(() => { if (stEl.textContent === "Salvo ✓") status(""); }, 2500);
+}
+window.addEventListener("online", enviar);
+function registrar(evento){
+  const s = S[st.i];
+  st.fila.push({sessao: st.sid, nome: st.R.nome, consentimento: st.R.consentimento, roteiro: ROTEIRO, etapa: s.id, etapa_n: st.i, evento, respostas: Object.assign({}, st.R), concluiu: st.fim});
+  salvar(); enviar();
+}
+async function subirArquivo(blob, nome){
+  if (!SCRIPT_URL) return "(modo de teste) " + nome;
+  const b64 = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result.split(",")[1]); fr.onerror = no; fr.readAsDataURL(blob); });
+  const r = await fetch(SCRIPT_URL, {method: "POST", body: JSON.stringify({sessao: st.sid, arquivo: {base64: b64, tipo: blob.type || "application/octet-stream", nome: st.sid + "_" + nome}})});
+  const j = await r.json(); if (!j.ok) throw new Error(j.erro); return j.url;
+}
+const visivel = n => !S[n].se || S[n].se(st.R);
+function avancar(){
+  registrar("concluiu");
+  let n = st.i + 1; while (n < S.length - 1 && !visivel(n)) n++;
+  st.i = n; if (S[n].k === "end") st.fim = true;
+  salvar(); window.scrollTo(0, 0); render();
+}
+const contOk = () => `<button class="btn go" id="nx">Continuar ▶</button>`;
+function render(){
+  const s = S[st.i];
+  document.getElementById("prog").style.width = (st.i / (S.length - 1) * 100) + "%";
+  document.getElementById("stepn").textContent = st.fim ? "Concluído" : `etapa ${st.i + 1} de ${S.length}`;
+  ({intro, video, one: escolha, multi: escolha, scale, text, audio, file, end})[s.k](s);
+}
+const $ = id => app.querySelector("#" + id);
+function intro(){
+  const aviso = SCRIPT_URL ? "" : `<div class="warn">Modo de teste: a planilha ainda não está ligada. As respostas aparecem só no final.</div>`;
+  app.innerHTML = `${aviso}<h1>Café: amigo ou vilão?</h1><p>Um teste de vídeo interativo. Leva uns 5 minutos. Aumente o volume.</p>
+  <label for="nm"><b>Seu nome</b></label><input type="text" id="nm" autocomplete="name">
+  <label class="ck"><input type="checkbox" id="ok"><span>Concordo que minhas respostas, áudio e foto fiquem guardados com a equipe, só para este acompanhamento, sem compartilhar com mais ninguém.</span></label>
+  <button class="btn go" id="b" disabled>Começar ▶</button>`;
+  const chk = () => $("b").disabled = !($("nm").value.trim() && $("ok").checked);
+  $("nm").oninput = chk; $("ok").onchange = chk;
+  $("b").onclick = () => { st.R.nome = $("nm").value.trim(); st.R.consentimento = "sim"; registrar("iniciou"); avancar(); };
+}
+function video(s){
+  app.innerHTML = `<div class="vid"><video id="v" playsinline preload="auto" src="${s.src}"></video><button id="pl" hidden>▶ Assistir</button></div>
+  <div class="row"><button class="ghost" id="re" hidden>↺ Ver de novo</button><button class="ghost" id="pu">Pular ⏭</button></div><div id="nxw" hidden>${contOk()}</div>`;
+  const v = $("v");
+  const tocar = () => v.play().then(() => $("pl").hidden = true).catch(() => $("pl").hidden = false);
+  $("pl").onclick = tocar; v.onclick = () => v.paused ? tocar() : v.pause();
+  let acabou = false;
+  v.onpause = () => { if (!v.ended && !acabou) $("pl").hidden = false; };
+  const fim = () => { acabou = true; $("pl").hidden = true; $("nxw").hidden = false; $("re").hidden = false; $("pu").hidden = true; $("nx").focus(); };
+  v.onended = fim; $("pu").onclick = () => { v.pause(); fim(); };
+  $("re").onclick = () => { acabou = false; v.currentTime = 0; tocar(); };
+  $("nx").onclick = avancar;
+  tocar();
+}
+function escolha(s){
+  const multi = s.k === "multi", sel = new Set();
+  app.innerHTML = `<h2>${esc(s.t)}</h2>${s.sub ? `<p>${esc(s.sub)}</p>` : ""}
+  ${s.o.map((o, n) => `<button class="btn" data-n="${n}">${esc(o)}</button>`).join("")}
+  <button class="btn go" id="ok" disabled>Responder</button><div id="fb"></div>`;
+  const bs = [...app.querySelectorAll("[data-n]")];
+  bs.forEach(b => b.onclick = () => { const n = +b.dataset.n; if (!multi) sel.clear(); if (multi && sel.has(n)) sel.delete(n); else sel.add(n);
+    bs.forEach(x => x.classList.toggle("sel", sel.has(+x.dataset.n))); $("ok").disabled = !sel.size; });
+  $("ok").onclick = () => {
+    const v = [...sel].sort().map(n => s.o[n]); st.R[s.id] = multi ? v : v[0];
+    if (!s.fb) return avancar();
+    bs.forEach(b => b.disabled = true); $("ok").remove();
+    $("fb").innerHTML = `<div class="fb">${esc(s.fb)}</div>${contOk()}`; $("nx").onclick = avancar;
+  };
+}
+function scale(s){
+  app.innerHTML = `<h2>${esc(s.t)}</h2><div class="scale">${[...Array(11).keys()].map(n => `<button class="btn" data-n="${n}">${n}</button>`).join("")}</div>
+  <div class="ends"><span>${esc(s.a)}</span><span>${esc(s.b)}</span></div><button class="btn go" id="ok" disabled>Responder</button>`;
+  let val = null; const bs = [...app.querySelectorAll("[data-n]")];
+  bs.forEach(b => b.onclick = () => { val = +b.dataset.n; bs.forEach(x => x.classList.toggle("sel", x === b)); $("ok").disabled = false; });
+  $("ok").onclick = () => { st.R[s.id] = val; avancar(); };
+}
+function text(s){
+  app.innerHTML = `<h2>${esc(s.t)}</h2><textarea id="tx" aria-label="Sua resposta"></textarea>
+  <button class="btn go" id="ok">${s.opc ? "Continuar ▶" : "Responder"}</button>`;
+  $("ok").onclick = () => { st.R[s.id] = $("tx").value.trim(); avancar(); };
+}
+function audio(s){
+  const pode = navigator.mediaDevices && window.MediaRecorder;
+  app.innerHTML = `<h2>${esc(s.t)}</h2>${pode ? `<button class="rec" id="rec">● Gravar</button><div class="timer" id="tm">0:00</div><div id="pv"></div>` : `<div class="fb">Este celular não deixa gravar áudio por aqui. Sem problema, pode pular.</div>`}
+  <button class="btn go" id="ok" hidden>Enviar áudio</button><button class="ghost" id="pu">Pular esta etapa</button>`;
+  $("pu").onclick = () => { st.R[s.id] = "(pulou)"; avancar(); };
+  if (!pode) return;
+  let mr, partes = [], blob, t0, iv, stream;
+  const parar = () => { if (mr && mr.state === "recording") mr.stop(); };
+  $("rec").onclick = async () => {
+    if (mr && mr.state === "recording") return parar();
+    try { stream = await navigator.mediaDevices.getUserMedia({audio: true}); }
+    catch (e) { $("pv").innerHTML = `<div class="fb">Não consegui usar o microfone. Toque em "Permitir" quando o celular perguntar, ou pule esta etapa.</div>`; return; }
+    partes = []; mr = new MediaRecorder(stream);
+    mr.ondataavailable = e => partes.push(e.data);
+    mr.onstop = () => { clearInterval(iv); stream.getTracks().forEach(t => t.stop()); blob = new Blob(partes, {type: mr.mimeType});
+      $("rec").classList.remove("on"); $("rec").textContent = "● Gravar de novo";
+      $("pv").innerHTML = `<audio controls src="${URL.createObjectURL(blob)}"></audio>`; $("ok").hidden = false; };
+    mr.start(); t0 = Date.now(); $("rec").classList.add("on"); $("rec").textContent = "■ Parar"; $("ok").hidden = true; $("pv").innerHTML = "";
+    iv = setInterval(() => { const x = Math.floor((Date.now() - t0) / 1000); $("tm").textContent = `${Math.floor(x / 60)}:${String(x % 60).padStart(2, "0")}`; if (x >= s.max) parar(); }, 250);
+  };
+  $("ok").onclick = async () => {
+    $("ok").disabled = true; $("ok").textContent = "Enviando áudio…";
+    const ext = (blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm");
+    try { st.R[s.id] = await subirArquivo(blob, `audio.${ext}`); avancar(); }
+    catch (e) { $("ok").disabled = false; $("ok").textContent = "Tentar enviar de novo"; status("Não consegui enviar. Verifique a internet."); }
+  };
+}
+function file(s){
+  app.innerHTML = `<h2>${esc(s.t)}</h2><label class="btn" style="text-align:center">📷 Escolher foto ou arquivo<input type="file" id="fi" accept="image/*,application/pdf" hidden></label>
+  <div id="pv"></div><button class="btn go" id="ok" hidden>Enviar</button><button class="ghost" id="pu">Pular esta etapa</button>`;
+  let blob, nome;
+  $("pu").onclick = () => { st.R[s.id] = "(pulou)"; avancar(); };
+  $("fi").onchange = async () => {
+    const f = $("fi").files[0]; if (!f) return;
+    if (f.type.startsWith("image/")) { blob = await reduzir(f); nome = "foto.jpg"; $("pv").innerHTML = `<img class="thumb" alt="Prévia" src="${URL.createObjectURL(blob)}">`; }
+    else if (f.size > 10e6) { $("pv").innerHTML = `<div class="fb">Arquivo grande demais (máximo 10 MB).</div>`; return; }
+    else { blob = f; nome = f.name.replace(/[^\w.\-]/g, "_"); $("pv").innerHTML = `<div class="fb">📄 ${esc(f.name)}</div>`; }
+    $("ok").hidden = false;
+  };
+  $("ok").onclick = async () => {
+    $("ok").disabled = true; $("ok").textContent = "Enviando…";
+    try { st.R[s.id] = await subirArquivo(blob, nome); avancar(); }
+    catch (e) { $("ok").disabled = false; $("ok").textContent = "Tentar enviar de novo"; status("Não consegui enviar. Verifique a internet."); }
+  };
+}
+function reduzir(f){
+  return new Promise(ok => { const img = new Image(); img.onload = () => {
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+    c.width = img.width * k; c.height = img.height * k; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    c.toBlob(b => ok(b || f), "image/jpeg", .82); }; img.onerror = () => ok(f); img.src = URL.createObjectURL(f); });
+}
+function end(){
+  if (!st.fimEnviado) { st.fimEnviado = true; registrar("fim"); }
+  const R = st.R;
+  app.innerHTML = `<h1>Obrigado, ${esc((R.nome || "").split(" ")[0])}! ☕</h1>
+  <p>${SCRIPT_URL ? "Suas respostas foram enviadas para a planilha." : "Modo de teste: é isto que iria para a planilha."}</p>
+  <dl>${Object.keys(R).map(k => `<dt>${esc(k)}</dt><dd>${esc(Array.isArray(R[k]) ? R[k].join("; ") : R[k]) || "—"}</dd>`).join("")}</dl>
+  <button class="btn" id="re">↺ Fazer o teste de novo</button>`;
+  $("re").onclick = () => { st = novo(); salvar(); render(); };
+}
+// Retomar
+if (st.i > 0 && !st.fim) {
+  app.innerHTML = `<h1>Que bom te ver de novo, ${esc((st.R.nome || "").split(" ")[0])}!</h1><p>Você parou na etapa ${st.i + 1} de ${S.length}.</p>
+  <button class="btn go" id="c">Continuar de onde parei ▶</button><button class="btn" id="z">Começar do zero</button>`;
+  $("c").onclick = () => { registrar("retomou"); render(); };
+  $("z").onclick = () => { st = novo(); salvar(); render(); };
+  enviar();
+} else render();
+}
+</script>
+</body>
+</html>
