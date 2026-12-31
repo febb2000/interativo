@@ -1,0 +1,89 @@
+/**
+ * Central Interativo · painel dos profissionais (Google Apps Script, projeto avulso)
+ * Cada pessoa entra com o próprio login Google e só vê as planilhas que foram compartilhadas com ela.
+ * Implantar como App da Web: Executar como "Usuário que acessa o app da Web" ·
+ * Quem pode acessar "Qualquer pessoa com Conta do Google".
+ */
+const PROJETOS = [
+  { nome: 'Teste do café', planilha: 'COLE_AQUI_O_ID_DA_PLANILHA' }
+  // { nome: 'VIVER · Turma 1', planilha: '...' },
+  // { nome: 'Corrida · Pablo', planilha: '...' },
+];
+const BASE = ['sessao', 'nome', 'consentimento', 'roteiro', 'inicio', 'atualizado', 'ultima_etapa', 'concluiu'];
+
+function doGet() {
+  return HtmlService.createHtmlOutputFromFile('Index')
+    .setTitle('Central Interativo')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+function listarProjetos() {
+  const lista = [];
+  PROJETOS.forEach((p, i) => { try { SpreadsheetApp.openById(p.planilha); lista.push({ i: i, nome: p.nome }); } catch (e) {} });
+  return { usuario: Session.getActiveUser().getEmail(), projetos: lista };
+}
+
+function dadosProjeto(i) {
+  const ss = ss_(i), r = tabela_(ss.getSheetByName('Respostas')), c = k => r.cab.indexOf(k);
+  const notas = tabela_(ss.getSheetByName('Anotacoes')), nPor = {};
+  notas.linhas.forEach(l => nPor[l[1]] = (nPor[l[1]] || 0) + 1);
+  const pessoas = r.linhas.map(l => ({
+    sessao: String(l[c('sessao')]), nome: String(l[c('nome')] || '(sem nome)'), roteiro: String(l[c('roteiro')] || ''),
+    inicio: fmt_(l[c('inicio')]), atualizado: fmt_(l[c('atualizado')]),
+    ts: l[c('atualizado')] instanceof Date ? l[c('atualizado')].getTime() : 0,
+    ultima: String(l[c('ultima_etapa')] || ''), concluiu: l[c('concluiu')] === 'sim', notas: nPor[String(l[c('sessao')])] || 0
+  })).sort((a, b) => b.ts - a.ts);
+  const parou = {};
+  pessoas.filter(p => !p.concluiu).forEach(p => parou[p.ultima] = (parou[p.ultima] || 0) + 1);
+  return { nome: PROJETOS[i].nome, url: ss.getUrl(), pessoas: pessoas, parou: parou };
+}
+
+function ficha(i, sessao) {
+  const ss = ss_(i), r = tabela_(ss.getSheetByName('Respostas'));
+  const l = r.linhas.find(x => String(x[0]) === String(sessao));
+  if (!l) throw new Error('Pessoa não encontrada');
+  const base = {}, respostas = [];
+  r.cab.forEach((k, j) => {
+    if (BASE.indexOf(k) >= 0) { base[k] = fmt_(l[j]); return; }
+    const v = l[j]; if (v === '' || v == null) return;
+    const item = { campo: k, valor: String(fmt_(v)) };
+    const m = item.valor.match(/drive\.google\.com\/file\/d\/([\w-]+)/);
+    if (m) {
+      try {
+        const f = DriveApp.getFileById(m[1]), b = f.getBlob(), tipo = b.getContentType() || '';
+        item.link = f.getUrl();
+        if ((/^audio|^image|^video\/webm/).test(tipo) && f.getSize() < 8e6)
+          item.midia = { tipo: tipo.indexOf('image') === 0 ? 'imagem' : 'audio', dados: 'data:' + tipo.replace('video/webm', 'audio/webm') + ';base64,' + Utilities.base64Encode(b.getBytes()) };
+      } catch (e) { item.link = item.valor; item.aviso = 'Sem acesso ao arquivo (peça para compartilhar a pasta)'; }
+    }
+    respostas.push(item);
+  });
+  const ev = tabela_(ss.getSheetByName('Eventos')).linhas.filter(x => String(x[1]) === String(sessao))
+    .map(x => ({ quando: fmt_(x[0]), etapa: String(x[5]), acao: String(x[6]) }));
+  return { base: base, respostas: respostas, eventos: ev, notas: notas_(ss, sessao), podeEditar: podeEditar_(ss) };
+}
+
+function anotar(i, sessao, texto) {
+  texto = String(texto || '').trim();
+  if (!texto) throw new Error('Anotação vazia');
+  const ss = ss_(i);
+  let sh = ss.getSheetByName('Anotacoes');
+  if (!sh) { sh = ss.insertSheet('Anotacoes'); sh.appendRow(['quando', 'sessao', 'autor', 'texto']); sh.setFrozenRows(1); }
+  sh.appendRow([new Date(), String(sessao), Session.getActiveUser().getEmail(), texto]);
+  return notas_(ss, sessao);
+}
+
+function notas_(ss, sessao) {
+  return tabela_(ss.getSheetByName('Anotacoes')).linhas.filter(x => String(x[1]) === String(sessao))
+    .map(x => ({ quando: fmt_(x[0]), autor: String(x[2]), texto: String(x[3]) })).reverse();
+}
+function podeEditar_(ss) {
+  try { const e = Session.getActiveUser().getEmail(); return ss.getOwner().getEmail() === e || ss.getEditors().some(u => u.getEmail() === e); } catch (x) { return false; }
+}
+function ss_(i) { return SpreadsheetApp.openById(PROJETOS[i].planilha); }
+function tabela_(sh) {
+  if (!sh || sh.getLastRow() < 1) return { cab: [], linhas: [] };
+  const v = sh.getDataRange().getValues();
+  return { cab: v[0].map(String), linhas: v.slice(1).filter(l => l[0] !== '') };
+}
+function fmt_(x) { return x instanceof Date ? Utilities.formatDate(x, 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : x; }
